@@ -13,6 +13,7 @@ import { hasPermission } from '../../utils/permissions.js';
 
 const DEFAULT_FILTERS = {
     status: '',
+    gender: '',
     nationality: '',
     service_id: '',
     min_rating: '',
@@ -90,13 +91,14 @@ export default function Workers() {
     // Drawer filters that are active (committed). Search lives in the header.
     const activeFilterCount =
         (filters.status ? 1 : 0) +
+        (filters.gender ? 1 : 0) +
         (filters.nationality ? 1 : 0) +
         (filters.service_id ? 1 : 0) +
         (filters.min_rating ? 1 : 0) +
         (filters.sort_by !== DEFAULT_FILTERS.sort_by || filters.sort_dir !== DEFAULT_FILTERS.sort_dir ? 1 : 0);
 
     // 1. جلب العمال مع الفلاتر وترقيم الصفحات
-    const { data: paginatedData, isLoading, isError, error } = useQuery({
+    const { data: paginatedData, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['workers', queryString],
         queryFn: async () => {
             const response = await axiosInstance.get(`/admin/workers?${queryString}`);
@@ -123,9 +125,10 @@ export default function Workers() {
         onSuccess: (response) => {
             toast.success(response.data?.message || 'تم تغيير الحالة بنجاح');
             queryClient.invalidateQueries({ queryKey: ['workers'] });
+            refetch();
         },
         onError: (error) => {
-            toast.error(error.response?.data?.message || 'حدث خطأ أثناء العملية.');
+            toast.error(error.response?.data?.message || (isArabic ? 'حدث خطأ أثناء العملية.' : 'An error occurred during the process.'), { duration: 6000 });
         },
     });
 
@@ -134,6 +137,7 @@ export default function Workers() {
         onSuccess: (response) => {
             toast.success(response.data?.message || (isArabic ? 'تم حذف العامل بنجاح' : 'Worker deleted successfully'));
             queryClient.invalidateQueries({ queryKey: ['workers'] });
+            refetch();
             setDeleteConfirm({ isOpen: false, workerId: null, workerName: '', hasBookings: false, bookingsCount: 0 });
         },
         onError: (error) => {
@@ -167,11 +171,11 @@ export default function Workers() {
     ];
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 font-main w-full">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-xl font-black text-gray-900">
+                    <h1 className="text-xl font-black text-gray-900 tracking-tight">
                         {isArabic ? 'إدارة العاملات' : 'Workers Management'}
                     </h1>
                     <p className="text-xs text-gray-500 mt-1">
@@ -180,35 +184,38 @@ export default function Workers() {
                 </div>
             </div>
 
-            {/* Summary Metric Tab Cards */}
+            {/* Summary Metric Tab Cards (Matching Drivers Layout & Colors) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {WORKER_TABS.map((tab) => {
-                    const isSelected = filters.status === tab.statusValue && (tab.key !== 'female' || filters.gender === 'female');
+                {[
+                    { key: 'all', statusValue: '', genderValue: '', label: isArabic ? 'جميع العاملات' : 'All Workers', icon: '👩‍🍳', color: 'bg-[#FDF0F3] border-[#fbdbe3]' },
+                    { key: 'active', statusValue: 'active', genderValue: '', label: isArabic ? 'العاملات النشطات' : 'Active Workers', icon: '✅', color: 'bg-emerald-50 border-emerald-200' },
+                    { key: 'inactive', statusValue: 'inactive', genderValue: '', label: isArabic ? 'غير النشطات' : 'Inactive Workers', icon: '⏸️', color: 'bg-gray-50 border-gray-200' },
+                    { key: 'female', statusValue: '', genderValue: 'female', label: isArabic ? 'عاملات إناث' : 'Female Workers', icon: '👩', color: 'bg-purple-50 border-purple-200' },
+                ].map((card) => {
+                    const isSelected = filters.status === card.statusValue && (card.key !== 'female' || filters.gender === 'female');
                     return (
                         <button
-                            key={tab.key}
+                            key={card.key}
                             type="button"
                             onClick={() => {
                                 setFilters((f) => ({
                                     ...f,
-                                    status: tab.statusValue,
-                                    gender: tab.genderValue || '',
+                                    status: card.statusValue,
+                                    gender: card.genderValue || '',
                                 }));
                                 setPage(1);
                             }}
-                            className={`p-4 rounded-xl border text-right transition flex items-center justify-between ${isSelected ? tab.activeClass : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+                            className={`p-4 rounded-xl border text-start transition-all flex items-center justify-between outline-none ${
+                                isSelected
+                                    ? `${card.color} ring-2 ring-[#E91E63]/30 shadow-sm`
+                                    : 'bg-white border-gray-200 hover:border-gray-300'
+                            }`}
                         >
                             <div>
-                                <p className={`text-xs font-bold ${isSelected ? 'text-white/80' : 'text-gray-400'}`}>
-                                    {tab.label}
-                                </p>
-                                <p className="text-2xl font-black mt-1">
-                                    {counts[tab.key] ?? 0}
-                                </p>
+                                <p className="text-xs font-bold text-gray-500">{card.label}</p>
+                                <p className="text-2xl font-black text-gray-900 mt-1">{counts[card.key] ?? 0}</p>
                             </div>
-                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg ${isSelected ? 'bg-white/20 text-white' : tab.iconBg}`}>
-                                {tab.icon}
-                            </div>
+                            <div className="text-2xl">{card.icon}</div>
                         </button>
                     );
                 })}
@@ -266,22 +273,23 @@ export default function Workers() {
             {/* Data Table */}
             <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-center border-collapse">
+                    <table className="w-full border-collapse">
                         <thead>
-                            <tr className="bg-gray-50 border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider text-center">
-                                <th className="py-3.5 px-4 text-center">{t('table.image')}</th>
-                                <th className="py-3.5 px-4 text-center">{t('table.name')}</th>
-                                <th className="py-3.5 px-4 text-center">{t('table.nationality')}</th>
-                                <th className="py-3.5 px-4 text-center">{isArabic ? 'الخدمة المعينة' : 'Assigned Service'}</th>
-                                <th className="py-3.5 px-4 text-center">{t('table.rating')}</th>
-                                <th className="py-3.5 px-4 text-center">{t('table.status')}</th>
-                                <th className="py-3.5 px-4 text-center">{t('table.actions')}</th>
+                            <tr className="bg-gray-50 border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                                <th className="py-3.5 px-4">{t('table.image')}</th>
+                                <th className="py-3.5 px-4">{t('table.name')}</th>
+                                <th className="py-3.5 px-4">{t('table.nationality')}</th>
+                                <th className="py-3.5 px-4">{isArabic ? 'الخدمة المعينة' : 'Assigned Service'}</th>
+                                <th className="py-3.5 px-4">{isArabic ? 'أيام العمل' : 'Work Schedule'}</th>
+                                <th className="py-3.5 px-4">{t('table.rating')}</th>
+                                <th className="py-3.5 px-4">{t('table.status')}</th>
+                                <th className="py-3.5 px-4">{t('table.actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100 text-xs">
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan="7" className="py-12 text-center text-gray-400">
+                                    <td colSpan="8" className="py-12 text-gray-400">
                                         <div className="flex justify-center items-center gap-2">
                                             <svg className="animate-spin h-5 w-5 text-[#E91E63]" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" className="opacity-75"></path></svg>
                                             <span className="font-bold text-gray-500">{t('loading')}</span>
@@ -290,7 +298,7 @@ export default function Workers() {
                                 </tr>
                             ) : workers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="7" className="py-12 text-center text-gray-400 font-bold">{t('no_data')}</td>
+                                    <td colSpan="8" className="py-12 text-gray-400 font-bold">{t('no_data')}</td>
                                 </tr>
                             ) : (
                                 workers.map((worker) => (
@@ -299,8 +307,8 @@ export default function Workers() {
                                         onClick={() => navigate(`/workers/${worker.id}`)}
                                         className="hover:bg-gray-50/70 transition-colors cursor-pointer"
                                     >
-                                        <td className="py-3 px-4 text-center">
-                                            <div className="w-10 h-10 rounded-full bg-pink-50 border border-pink-100 mx-auto flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                                        <td className="py-3 px-4">
+                                            <div className="w-10 h-10 rounded-full bg-pink-50 border border-pink-100 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
                                                 {worker.image ? (
                                                     <img src={worker.image} alt={worker.name} className="w-full h-full object-cover" />
                                                 ) : (
@@ -310,9 +318,9 @@ export default function Workers() {
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="py-3 px-4 text-start font-bold text-gray-900">{worker.name}</td>
-                                        <td className="py-3 px-4 text-start text-gray-600 font-medium">{worker.nationality || '—'}</td>
-                                        <td className="py-3 px-4 text-start">
+                                        <td className="py-3 px-4 font-bold text-gray-900">{worker.name}</td>
+                                        <td className="py-3 px-4 text-gray-600 font-medium">{worker.nationality || '—'}</td>
+                                        <td className="py-3 px-4">
                                             {worker.assigned_service ? (
                                                 <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-pink-50 text-[#E91E63] border border-pink-100 whitespace-nowrap">
                                                     {serviceLabel(worker.assigned_service)}
@@ -321,13 +329,33 @@ export default function Workers() {
                                                 <span className="text-gray-400 font-medium">—</span>
                                             )}
                                         </td>
-                                        <td className="py-3 px-4 text-center">
+                                        <td className="py-3 px-4">
+                                            {(() => {
+                                                const count = Array.isArray(worker.work_days) && worker.work_days.length > 0 ? worker.work_days.length : 7;
+                                                const offCount = 7 - count;
+                                                if (offCount === 0) {
+                                                    return (
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                                            <span>🗓️</span>
+                                                            <span>{isArabic ? '7 أيام (بدون إجازة)' : 'All 7 Days'}</span>
+                                                        </span>
+                                                    );
+                                                }
+                                                return (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
+                                                        <span>🗓️</span>
+                                                        <span>{isArabic ? `${count} أيام (${offCount} إجازة)` : `${count} days (${offCount} off)`}</span>
+                                                    </span>
+                                                );
+                                            })()}
+                                        </td>
+                                        <td className="py-3 px-4">
                                             <div className="inline-flex items-center justify-center gap-1 bg-amber-50 border border-amber-200/60 rounded-lg py-0.5 px-2">
                                                 <span className="text-xs font-mono font-black text-amber-700">{Number(worker.rating || 0).toFixed(1)}</span>
                                                 <svg className="w-3.5 h-3.5 fill-amber-400" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
                                             </div>
                                         </td>
-                                        <td className="py-3 px-4 text-center">
+                                        <td className="py-3 px-4">
                                             <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border shadow-2xs ${
                                                 worker.status === 'active'
                                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -337,7 +365,7 @@ export default function Workers() {
                                                 {worker.status === 'active' ? t('status.active') : t('status.inactive')}
                                             </span>
                                         </td>
-                                        <td className="py-3 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
                                             {hasPermission('workers.edit') ? (
                                                 <RowActionsMenu
                                                     label={t('actions.edit')}
@@ -359,7 +387,8 @@ export default function Workers() {
                                                             label: t('actions.toggle_status'),
                                                             icon: <ToggleIcon />,
                                                             onClick: () => toggleStatusMutation.mutate(worker.id),
-                                                            disabled: toggleStatusMutation.isPending,
+                                                            disabled: toggleStatusMutation.isPending || (worker.status === 'active' && worker.has_active_bookings),
+                                                            title: (worker.status === 'active' && worker.has_active_bookings) ? (isArabic ? 'لا يمكن تغيير حالة العامل لوجود خدمات قادمة أو قيد التنفيذ مسندة إليه' : 'Cannot change status with upcoming or in-progress services') : '',
                                                         },
                                                         hasPermission('workers.delete') && {
                                                             key: 'delete',
@@ -418,6 +447,15 @@ export default function Workers() {
                                 <option value="">{t('filters.all_statuses')}</option>
                                 <option value="active">{t('status.active')}</option>
                                 <option value="inactive">{t('status.inactive')}</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-600 mb-1.5">{isArabic ? 'الجنس' : 'Gender'}</label>
+                            <select value={draftFilters.gender} onChange={(e) => updateDraft('gender', e.target.value)} className={`${selectClass} w-full`}>
+                                <option value="">{isArabic ? 'جميع الأجناس' : 'All Genders'}</option>
+                                <option value="female">{isArabic ? 'إناث' : 'Female'}</option>
+                                <option value="male">{isArabic ? 'ذكور' : 'Male'}</option>
                             </select>
                         </div>
 
@@ -484,6 +522,7 @@ export default function Workers() {
                 <WorkerActionModal
                     workerToEdit={actionModal.workerToEdit}
                     onClose={() => setActionModal({ isOpen: false, workerToEdit: null })}
+                    onSuccess={() => refetch()}
                 />
             )}
 

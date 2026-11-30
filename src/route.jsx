@@ -16,6 +16,8 @@ import ServiceFormPage from './pages/Services/ServiceFormPage.jsx';
 import ServiceDetails from './pages/Services/ServiceDetails.jsx';
 import Workers from './pages/Workers/Workers.jsx';
 import WorkerDetails from './pages/Workers/WorkerDetails.jsx';
+import Teams from './pages/Teams/Teams.jsx';
+import TeamDetails from './pages/Teams/TeamDetails.jsx';
 import Employees from './pages/Employees/Employess.jsx';
 import Bookings from './pages/Bookings/Bookings.jsx';
 import BookingDetails from './pages/Bookings/BookingDetails.jsx';
@@ -29,10 +31,6 @@ import Coupons from './pages/Coupons/Coupons.jsx';
 import CouponDetails from './pages/Coupons/CouponDetails.jsx';
 import CouponFormPage from './pages/Coupons/CouponFormPage.jsx';
 import Settings from './pages/Settings/Settings.jsx';
-import Countries from './pages/Settings/Countries.jsx';
-import Governorates from './pages/Settings/Governorates.jsx';
-import Cities from './pages/Settings/Cities.jsx';
-import Areas from './pages/Settings/Areas.jsx';
 import CompanyInfo from './pages/Settings/CompanyInfo.jsx';
 import Roles from './pages/Roles/Roles.jsx';
 import MobileNotifications from './pages/Notifications/MobileNotifications.jsx';
@@ -42,11 +40,21 @@ import Reports from './pages/Reports/Reports.jsx';
 import LegalDocuments from './pages/LegalDocuments/LegalDocuments.jsx';
 import PointsManagement from './pages/Points/PointsManagement.jsx';
 import Reviews from './pages/Reviews/Reviews.jsx';
+import Drivers from './pages/Drivers/Drivers.jsx';
+import DriverFormPage from './pages/Drivers/DriverFormPage.jsx';
+import DeparturePoints from './pages/DeparturePoints/DeparturePoints.jsx';
+import DeparturePointFormPage from './pages/DeparturePoints/DeparturePointFormPage.jsx';
+import ServiceZones from './pages/ServiceZones/ServiceZones.jsx';
+import ServiceZoneFormPage from './pages/ServiceZones/ServiceZoneFormPage.jsx';
+import TransportDispatch from './pages/Transport/TransportDispatch.jsx';
+import TransportGroupDetails from './pages/Transport/TransportGroupDetails.jsx';
+import RouteErrorBoundary from './component/RouteErrorBoundary.jsx';
 
 export const router = createBrowserRouter([
   {
-    path: '/',
+    path: '/auth',
     element: <GuestRoute />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { path: '', element: <AuthLayout />, children: [{ index: true, element: <LoginPage /> }, { path: 'login', element: <LoginPage /> }] },
     ],
@@ -54,17 +62,22 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <ProtectedRoute />,
+    errorElement: <RouteErrorBoundary />,
     children : [
       {
-      path: '/',
-      element: <AdminLayout />,
-      children: [
-        {
-          index: true,
-          element: <Dashboard />,
-        },
+        path: '',
+        element: <AdminLayout />,
+        children: [
+          {
+            index: true,
+            element: <Dashboard />,
+          },
         {
           path: 'operations',
+          element: <Operations />,
+        },
+        {
+          path: 'admin/operations',
           element: <Operations />,
         },
         {
@@ -95,6 +108,13 @@ export const router = createBrowserRouter([
           children: [
             { path: 'workers', element: <Workers /> },
             { path: 'workers/:id', element: <WorkerDetails /> },
+          ],
+        },
+        {
+          element: <PermissionRoute permission="teams.view" />,
+          children: [
+            { path: 'teams', element: <Teams /> },
+            { path: 'teams/:id', element: <TeamDetails /> },
           ],
         },
         {
@@ -170,17 +190,37 @@ export const router = createBrowserRouter([
             { path: 'employees', element: <Employees /> },
           ],
         },
+        { path: 'settings', element: <Settings /> },
+        { path: 'settings/company-info', element: <CompanyInfo /> },
         {
-          // Location management is gated behind the location.edit permission
-          // (super-admin only). Direct URL access redirects to the dashboard.
-          element: <PermissionRoute permission="location.edit" />,
+          element: <PermissionRoute permission="drivers.view" />,
           children: [
-            { path: 'settings', element: <Settings /> },
-            { path: 'settings/countries', element: <Countries /> },
-            { path: 'settings/governorates', element: <Governorates /> },
-            { path: 'settings/cities', element: <Cities /> },
-            { path: 'settings/areas', element: <Areas /> },
-            { path: 'settings/company-info', element: <CompanyInfo /> },
+            { path: 'drivers', element: <Drivers /> },
+            { path: 'drivers/create', element: <DriverFormPage /> },
+            { path: 'drivers/:id/edit', element: <DriverFormPage /> },
+          ],
+        },
+        {
+          element: <PermissionRoute permission="departure_points.view" />,
+          children: [
+            { path: 'departure-points', element: <DeparturePoints /> },
+            { path: 'departure-points/create', element: <DeparturePointFormPage /> },
+            { path: 'departure-points/:id/edit', element: <DeparturePointFormPage /> },
+          ],
+        },
+        {
+          element: <PermissionRoute permission="service_zones.view" />,
+          children: [
+            { path: 'service-zones', element: <ServiceZones /> },
+            { path: 'service-zones/create', element: <ServiceZoneFormPage /> },
+            { path: 'service-zones/:id/edit', element: <ServiceZoneFormPage /> },
+          ],
+        },
+        {
+          element: <PermissionRoute permission="transport_dispatch.view" />,
+          children: [
+            { path: 'transport-dispatch', element: <TransportDispatch /> },
+            { path: 'transport-dispatch/details', element: <TransportGroupDetails /> },
           ],
         },
         {

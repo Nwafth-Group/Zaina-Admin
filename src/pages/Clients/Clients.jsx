@@ -4,8 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axios.js';
-import ResetPasswordModal from '../Users/ResetPasswordModal.jsx';
-import RowActionsMenu, { ReviewIcon, KeyIcon, ToggleIcon } from '../../component/RowActionsMenu.jsx';
+import RowActionsMenu, { ReviewIcon, ToggleIcon } from '../../component/RowActionsMenu.jsx';
 import Pagination from '../../component/Pagination.jsx';
 import { hasPermission } from '../../utils/permissions.js';
 
@@ -60,7 +59,7 @@ export default function Clients() {
         return params.toString();
     }, [currentPage, search, verification]);
 
-    const { data, isLoading, isError, error } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['clients', queryString],
         queryFn: async () => (await axiosInstance.get(`/admin/users?${queryString}`)).data.data,
         keepPreviousData: true,
@@ -76,7 +75,10 @@ export default function Clients() {
 
     const toggleStatusMutation = useMutation({
         mutationFn: (userId) => axiosInstance.patch(`/admin/users/${userId}/toggle-status`),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['clients'] }),
+        onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['clients'] });
+        refetch();
+    },
         onError: (err) => toast.error(err.response?.data?.message || t('review_modal.error')),
     });
 
@@ -88,10 +90,10 @@ export default function Clients() {
     }
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 font-main w-full">
             {/* Header */}
             <div>
-                <h1 className="text-xl font-black text-gray-900">
+                <h1 className="text-xl font-black text-gray-900 tracking-tight">
                     {isArabic ? 'إدارة العملاء' : 'Clients Management'}
                 </h1>
                 <p className="text-xs text-gray-500 mt-1">
@@ -99,50 +101,34 @@ export default function Clients() {
                 </p>
             </div>
 
-            {/* Summary Metric Tab Cards */}
+            {/* Summary Metric Tab Cards (Matching Drivers Layout & Colors) */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                {VERIFICATION_TABS.map((tab) => {
-                    const active = verification === tab.value;
-                    let activeStyle = 'bg-[#E91E63] text-white border-[#E91E63] shadow-md';
-                    let iconBg = 'bg-pink-50 text-[#E91E63]';
-                    let icon = '👥';
-
-                    if (tab.value === 'pending') {
-                        activeStyle = 'bg-amber-500 text-white border-amber-500 shadow-md';
-                        iconBg = 'bg-amber-50 text-amber-600';
-                        icon = '⏳';
-                    } else if (tab.value === 'approved') {
-                        activeStyle = 'bg-emerald-600 text-white border-emerald-600 shadow-md';
-                        iconBg = 'bg-emerald-50 text-emerald-600';
-                        icon = '✅';
-                    } else if (tab.value === 'rejected') {
-                        activeStyle = 'bg-rose-600 text-white border-rose-600 shadow-md';
-                        iconBg = 'bg-rose-50 text-rose-600';
-                        icon = '❌';
-                    } else if (tab.value === 'unverified') {
-                        activeStyle = 'bg-gray-800 text-white border-gray-800 shadow-md';
-                        iconBg = 'bg-gray-100 text-gray-600';
-                        icon = '🔒';
-                    }
+                {[
+                    { value: '', labelAr: 'جميع العملاء', labelEn: 'All Clients', icon: '👥', color: 'bg-[#FDF0F3] border-[#fbdbe3]' },
+                    { value: 'pending', labelAr: 'قيد التوثيق', labelEn: 'Pending Verification', icon: '⏳', color: 'bg-amber-50 border-amber-200' },
+                    { value: 'approved', labelAr: 'حسابات موثقة', labelEn: 'Approved', icon: '✅', color: 'bg-emerald-50 border-emerald-200' },
+                    { value: 'rejected', labelAr: 'توثيق مرفوض', labelEn: 'Rejected', icon: '❌', color: 'bg-rose-50 border-rose-200' },
+                    { value: 'unverified', labelAr: 'غير موثقة', labelEn: 'Unverified', icon: '🔒', color: 'bg-gray-50 border-gray-200' },
+                ].map((card) => {
+                    const isActive = verification === card.value;
+                    const countVal = counts[card.value || 'all'] ?? 0;
 
                     return (
                         <button
-                            key={tab.value || 'all'}
+                            key={card.value || 'all'}
                             type="button"
-                            onClick={() => selectVerification(tab.value)}
-                            className={`p-4 rounded-xl border text-right transition flex items-center justify-between ${active ? activeStyle : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+                            onClick={() => selectVerification(card.value)}
+                            className={`p-4 rounded-xl border  transition-all flex items-center justify-between outline-none ${
+                                isActive
+                                    ? `${card.color} ring-2 ring-[#E91E63]/30 shadow-sm`
+                                    : 'bg-white border-gray-200 hover:border-gray-300'
+                            }`}
                         >
                             <div>
-                                <p className={`text-xs font-bold ${active ? 'text-white/80' : 'text-gray-400'}`}>
-                                    {t(tab.label)}
-                                </p>
-                                <p className="text-2xl font-black mt-1">
-                                    {counts[tab.value || 'all'] ?? 0}
-                                </p>
+                                <p className="text-xs font-bold text-gray-500">{isArabic ? card.labelAr : card.labelEn}</p>
+                                <p className="text-2xl font-black text-gray-900 mt-1">{countVal}</p>
                             </div>
-                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg ${active ? 'bg-white/20 text-white' : iconBg}`}>
-                                {icon}
-                            </div>
+                            <div className="text-2xl">{card.icon}</div>
                         </button>
                     );
                 })}
@@ -169,25 +155,25 @@ export default function Clients() {
             {/* Data Table */}
             <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-right border-collapse">
+                    <table className="w-full border-collapse">
                         <thead>
-                            <tr className="bg-gray-50 border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider text-center">
-                                <th className="py-3.5 px-6 text-center">{t('table.name')}</th>
-                                <th className="py-3.5 px-6 text-center">{t('table.email')}</th>
-                                <th className="py-3.5 px-6 text-center">{t('table.phone')}</th>
-                                <th className="py-3.5 px-6 text-center">{t('table.verification')}</th>
-                                <th className="py-3.5 px-6 text-center">{t('table.status')}</th>
-                                <th className="py-3.5 px-6 text-center">{t('table.actions')}</th>
+                            <tr className="bg-gray-50 border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider ">
+                                <th className="py-3.5 px-6 ">{t('table.name')}</th>
+                                <th className="py-3.5 px-6 ">{t('table.email')}</th>
+                                <th className="py-3.5 px-6 ">{t('table.phone')}</th>
+                                <th className="py-3.5 px-6 ">{t('table.verification')}</th>
+                                <th className="py-3.5 px-6 ">{t('table.status')}</th>
+                                <th className="py-3.5 px-6 ">{t('table.actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan="6" className="py-12 text-center text-xs text-gray-400 font-bold">{t('loading')}</td>
+                                    <td colSpan="6" className="py-12  text-xs text-gray-400 font-bold">{t('loading')}</td>
                                 </tr>
                             ) : clients.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="py-12 text-center text-xs text-gray-400 font-bold">{t('no_data')}</td>
+                                    <td colSpan="6" className="py-12  text-xs text-gray-400 font-bold">{t('no_data')}</td>
                                 </tr>
                             ) : (
                                 clients.map((client) => {
@@ -196,24 +182,24 @@ export default function Clients() {
                                         <tr 
                                             key={client.id} 
                                             onClick={() => navigate(`/clients/${client.id}`)}
-                                            className="hover:bg-gray-50/80 transition cursor-pointer text-xs text-center"
+                                            className="hover:bg-gray-50/80 transition cursor-pointer text-xs "
                                         >
-                                            <td className="py-3.5 px-6 text-center font-bold text-gray-900">{client.full_name || '-'}</td>
-                                            <td className="py-3.5 px-6 text-center text-gray-600">{client.email || '-'}</td>
-                                            <td className="py-3.5 px-6 text-center font-medium text-gray-700" dir="ltr">{client.mobile_number || '-'}</td>
-                                            <td className="py-3.5 px-6 text-center">
+                                            <td className="py-3.5 px-6  font-bold text-gray-900">{client.full_name || '-'}</td>
+                                            <td className="py-3.5 px-6  text-gray-600">{client.email || '-'}</td>
+                                            <td className="py-3.5 px-6  font-medium text-gray-700" dir="ltr">{client.mobile_number || '-'}</td>
+                                            <td className="py-3.5 px-6 ">
                                                 <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${VERIFICATION_STYLES[vStatus] || VERIFICATION_STYLES.unverified}`}>
                                                     <span className={`w-1.5 h-1.5 rounded-full ${vStatus === 'approved' ? 'bg-emerald-500' : vStatus === 'pending' ? 'bg-amber-500 animate-pulse' : vStatus === 'rejected' ? 'bg-rose-500' : 'bg-gray-400'}`}></span>
                                                     {t(`verification.${vStatus}`, { defaultValue: vStatus })}
                                                 </span>
                                             </td>
-                                            <td className="py-3.5 px-6 text-center">
+                                            <td className="py-3.5 px-6 ">
                                                 <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full ${client.status === 'active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600 border border-gray-200'}`}>
                                                     <span className={`w-1.5 h-1.5 rounded-full ${client.status === 'active' ? 'bg-emerald-500' : 'bg-gray-400'}`}></span>
                                                     {client.status === 'active' ? t('status.active') : t('status.inactive')}
                                                 </span>
                                             </td>
-                                            <td className="py-3.5 px-6 text-center" onClick={(e) => e.stopPropagation()}>
+                                            <td className="py-3.5 px-6 " onClick={(e) => e.stopPropagation()}>
                                                 <RowActionsMenu
                                                     label={t('table.actions')}
                                                     items={[
@@ -222,12 +208,6 @@ export default function Clients() {
                                                             label: t('actions.review'),
                                                             icon: <ReviewIcon />,
                                                             onClick: () => navigate(`/clients/${client.id}`),
-                                                        },
-                                                        hasPermission('users.edit') && {
-                                                            key: 'reset',
-                                                            label: t('actions.reset_password'),
-                                                            icon: <KeyIcon />,
-                                                            onClick: () => setResetPasswordUserId(client.id),
                                                         },
                                                         hasPermission('users.edit') && {
                                                             key: 'toggle',
@@ -250,8 +230,6 @@ export default function Clients() {
 
             {/* Pagination */}
             <Pagination meta={meta} onPageChange={setCurrentPage} />
-
-            {resetPasswordUserId && <ResetPasswordModal userId={resetPasswordUserId} onClose={() => setResetPasswordUserId(null)} />}
         </div>
     );
 }

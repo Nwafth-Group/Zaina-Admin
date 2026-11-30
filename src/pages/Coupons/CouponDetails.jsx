@@ -53,7 +53,7 @@ export default function CouponDetails() {
     const queryClient = useQueryClient();
 
     // Fetch coupon detail query
-    const { data: coupon, isLoading, isError } = useQuery({
+    const { data: coupon, isLoading, isError, refetch } = useQuery({
         queryKey: ['couponDetail', couponId],
         queryFn: async () => (await axiosInstance.get(`/admin/coupons/${couponId}`)).data.data,
         enabled: !!couponId,
@@ -82,10 +82,10 @@ export default function CouponDetails() {
                 payload.users = (fullDetails.users || []).map(u => u.id);
             }
             if (!fullDetails.is_for_all_cities) {
-                payload.cities = (fullDetails.cities || []).map(c => c.id);
-            }
-            if (fullDetails.areas && fullDetails.areas.length > 0) {
-                payload.areas = fullDetails.areas.map(a => a.id);
+                const zones = fullDetails.service_zones || fullDetails.serviceZones || [];
+                if (zones.length > 0) {
+                    payload.service_zone_ids = zones.map(z => z.id);
+                }
             }
             if (!fullDetails.is_for_all_services) {
                 payload.services = (fullDetails.services || []).map(s => ({
@@ -97,8 +97,9 @@ export default function CouponDetails() {
         },
         onSuccess: (response) => {
             toast.success(response.data?.message || (isArabic ? 'تم تغيير حالة الكوبون' : 'Coupon status updated'));
-            queryClient.invalidateQueries({ queryKey: ['couponDetail', couponId] });
+            queryClient.invalidateQueries({ queryKey: ['couponDetail'] });
             queryClient.invalidateQueries({ queryKey: ['coupons'] });
+            refetch();
         },
         onError: (error) => {
             toast.error(error.response?.data?.message || (isArabic ? 'فشل تغيير الحالة' : 'Failed to update status'));
@@ -113,7 +114,7 @@ export default function CouponDetails() {
     };
 
     return (
-        <div className="space-y-6 font-main max-w-7xl mx-auto pb-12">
+        <div className="space-y-6 font-main w-full pb-12">
             {/* Top Navigation & Breadcrumb */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-5 rounded-3xl border border-gray-100 shadow-2xs">
                 <div>
@@ -351,14 +352,14 @@ export default function CouponDetails() {
                                     )}
                                 </div>
 
-                                {/* Areas constraint */}
-                                {coupon.areas && coupon.areas.length > 0 && (
+                                {/* Service Zones constraint */}
+                                {(coupon.service_zones || coupon.serviceZones) && (coupon.service_zones || coupon.serviceZones).length > 0 && (
                                     <div className="pt-3 border-t border-gray-100">
-                                        <p className="text-xs font-bold text-gray-700 mb-2">🏢 {t('details.areas', { count: coupon.areas_count })}</p>
+                                        <p className="text-xs font-bold text-gray-700 mb-2">🏢 {t('details.service_zones', { defaultValue: 'مناطق التغطية الجغرافية المحددة:' })}</p>
                                         <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
-                                            {coupon.areas.map((a) => (
-                                                <span key={a.id} className="text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-1 rounded-xl">
-                                                    {a.name}
+                                            {(coupon.service_zones || coupon.serviceZones).map((z) => (
+                                                <span key={z.id} className="text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-1 rounded-xl">
+                                                    {z.name}
                                                 </span>
                                             ))}
                                         </div>
@@ -389,7 +390,7 @@ export default function CouponDetails() {
                                 ) : (
                                     <div className="space-y-3">
                                         <span className="text-xs font-bold px-3 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl inline-block">
-                                            {t('details.specific_services', { count: coupon.services_count })}
+                                            {t('details.specific_services', { count: coupon.services_count ?? coupon.services?.length ?? 0 })}
                                         </span>
                                         {coupon.services && coupon.services.length > 0 && (
                                             <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
