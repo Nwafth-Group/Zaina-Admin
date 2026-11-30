@@ -48,6 +48,8 @@ import ServiceZones from './pages/ServiceZones/ServiceZones.jsx';
 import ServiceZoneFormPage from './pages/ServiceZones/ServiceZoneFormPage.jsx';
 import TransportDispatch from './pages/Transport/TransportDispatch.jsx';
 import TransportGroupDetails from './pages/Transport/TransportGroupDetails.jsx';
+import TransportPlan from './pages/Transport/TransportPlan.jsx';
+import Vehicles from './pages/Vehicles/Vehicles.jsx';
 import RouteErrorBoundary from './component/RouteErrorBoundary.jsx';
 
 export const router = createBrowserRouter([
@@ -196,6 +198,7 @@ export const router = createBrowserRouter([
           element: <PermissionRoute permission="drivers.view" />,
           children: [
             { path: 'drivers', element: <Drivers /> },
+            { path: 'vehicles', element: <Vehicles /> },
             { path: 'drivers/create', element: <DriverFormPage /> },
             { path: 'drivers/:id/edit', element: <DriverFormPage /> },
           ],
@@ -219,6 +222,7 @@ export const router = createBrowserRouter([
         {
           element: <PermissionRoute permission="transport_dispatch.view" />,
           children: [
+            { path: 'transport-plan', element: <TransportPlan /> },
             { path: 'transport-dispatch', element: <TransportDispatch /> },
             { path: 'transport-dispatch/details', element: <TransportGroupDetails /> },
           ],

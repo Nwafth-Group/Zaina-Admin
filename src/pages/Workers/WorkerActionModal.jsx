@@ -112,6 +112,12 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
         queryFn: async () => (await axiosInstance.get('/admin/services?per_page=100')).data.data.items || [],
     });
 
+    // Gathering points: where the bus picks the worker up and brings them back
+    const { data: gatheringPoints = [] } = useQuery({
+        queryKey: ['departurePointsLookup'],
+        queryFn: async () => (await axiosInstance.get('/admin/departure-points?per_page=100')).data?.data?.items || [],
+    });
+
     // Fetch active teams list
     const { data: teamsList = [] } = useQuery({
         queryKey: ['activeTeamsList'],
@@ -186,6 +192,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
             id_number: '',
             address: '',
             team_id: '',
+            departure_point_id: '',
             service_ids: [],
             work_days: DAYS_OF_WEEK.map((d) => d.key),
         },
@@ -255,6 +262,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                 gender: fullWorkerData.gender || 'male',
                 status: fullWorkerData.status || 'active',
                 team_id: fullWorkerData.team_id ? String(fullWorkerData.team_id) : (fullWorkerData.team?.id ? String(fullWorkerData.team.id) : ''),
+                departure_point_id: fullWorkerData.departure_point_id ? String(fullWorkerData.departure_point_id) : '',
                 service_ids: rawServices.map((s) => String(s.id)),
                 work_days: rawWorkDays,
             });
@@ -325,6 +333,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
             payload.append('address', data.address);
             payload.append('gender', data.gender);
             payload.append('status', data.status);
+            payload.append('departure_point_id', data.departure_point_id || '');
             
             if (data.gender === 'male' && data.team_id) {
                 payload.append('team_id', data.team_id);
@@ -527,6 +536,22 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                     </div>
                 </FormSection>
             )}
+
+            <FormSection
+                icon="users"
+                title={isArabic ? 'نقطة التجمّع للنقل' : 'Transport Gathering Point'}
+                description={isArabic ? 'المكان الذي تلتقط منه الحافلة العامل وتعيده إليه. بدون اختيار يصعد من مقر الشركة.' : 'Where the bus picks this worker up and brings them back. Leave empty to board at the company depot.'}
+            >
+                <div>
+                    <label className={LABEL_CLASS}>{isArabic ? 'نقطة التجمّع' : 'Gathering point'}</label>
+                    <SelectField registration={register('departure_point_id')}>
+                        <option value="">-- {isArabic ? 'مقر الشركة' : 'Company depot'} --</option>
+                        {gatheringPoints.map((point) => (
+                            <option key={point.id} value={point.id}>{point.name}</option>
+                        ))}
+                    </SelectField>
+                </div>
+            </FormSection>
 
             {/* Service Assignment */}
             <FormSection

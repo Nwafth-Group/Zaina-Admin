@@ -34,6 +34,13 @@ export default function TeamActionModal({ teamToEdit, isOpen, onClose, onSuccess
     });
 
     // Fetch male workers available for team assignment
+    // Gathering points: the one place the whole team boards the bus at
+    const { data: gatheringPoints = [] } = useQuery({
+        queryKey: ['departurePointsLookup'],
+        queryFn: async () => (await axiosInstance.get('/admin/departure-points?per_page=100')).data?.data?.items || [],
+        enabled: isOpen,
+    });
+
     const { data: workersResp, isLoading: isWorkersLoading } = useQuery({
         queryKey: ['team-available-workers', teamToEdit?.id],
         queryFn: async () => {
@@ -88,6 +95,7 @@ export default function TeamActionModal({ teamToEdit, isOpen, onClose, onSuccess
             code: '',
             status: 'active',
             notes: '',
+            departure_point_id: '',
             worker_ids: [],
             service_ids: [],
         },
@@ -112,6 +120,7 @@ export default function TeamActionModal({ teamToEdit, isOpen, onClose, onSuccess
                 code: teamDetails.code || '',
                 status: teamDetails.status || 'active',
                 notes: teamDetails.notes || '',
+                departure_point_id: teamDetails.departure_point_id ? String(teamDetails.departure_point_id) : '',
                 worker_ids: teamDetails.workers?.map((w) => w.id) || [],
                 service_ids: teamDetails.services?.map((s) => s.id) || [],
             });
@@ -172,7 +181,7 @@ export default function TeamActionModal({ teamToEdit, isOpen, onClose, onSuccess
             toast.error(isArabic ? 'لا يمكن تغيير حالة الفريق لوجود خدمات قادمة أو قيد التنفيذ مرتبطة به.' : 'Cannot change team status while the team has upcoming or in-progress bookings.');
             data.status = teamDetails?.status;
         }
-        mutation.mutate(data);
+        mutation.mutate({ ...data, departure_point_id: data.departure_point_id ? Number(data.departure_point_id) : null });
     };
 
     const filteredWorkers = availableWorkers.filter((w) => {
@@ -291,6 +300,23 @@ export default function TeamActionModal({ teamToEdit, isOpen, onClose, onSuccess
                         )}
                         <ErrorMsg name="status" />
                     </div>
+                </div>
+
+                <div>
+                    <label className={LABEL_CLASS}>
+                        {isArabic ? 'نقطة تجمّع الفريق للنقل' : 'Team gathering point'}
+                    </label>
+                    <select {...register('departure_point_id')} className={INPUT_CLASS}>
+                        <option value="">-- {isArabic ? 'غير محددة' : 'Not set'} --</option>
+                        {gatheringPoints.map((point) => (
+                            <option key={point.id} value={point.id}>{point.name}</option>
+                        ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">
+                        {isArabic
+                            ? 'كل أفراد الفريق يصعدون الحافلة من هذه النقطة ويُعادون إليها، مهما كانت نقطة كل فرد.'
+                            : 'Every member boards the bus here and is brought back here, whatever their own point is.'}
+                    </p>
                 </div>
 
                 <div>

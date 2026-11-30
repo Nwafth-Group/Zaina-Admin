@@ -21,7 +21,13 @@ export default function ServiceZoneFormPage() {
         governorate: '',
         city: '',
         status: 'active',
+        departure_point_id: '',
         polygon_coordinates: [],
+    });
+
+    const { data: departurePoints = [] } = useQuery({
+        queryKey: ['departure-points-lookup'],
+        queryFn: async () => (await axiosInstance.get('/admin/departure-points?per_page=100')).data?.data?.items || [],
     });
 
     const mapRef = useRef(null);
@@ -45,6 +51,7 @@ export default function ServiceZoneFormPage() {
                 governorate: z.governorate || '',
                 city: z.city || '',
                 status: z.status || 'active',
+                departure_point_id: z.departure_point_id ? String(z.departure_point_id) : '',
                 polygon_coordinates: coords,
             });
 
@@ -253,7 +260,7 @@ export default function ServiceZoneFormPage() {
             toast.error(isArabic ? 'يرجى النقر على الخريطة لتحديد 3 نقاط على الأقل لبناء مضلع المنطقة' : 'Please click on the map to set at least 3 boundary points');
             return;
         }
-        mutation.mutate(form);
+        mutation.mutate({ ...form, departure_point_id: form.departure_point_id ? Number(form.departure_point_id) : null });
     };
 
     if (isEdit && isLoadingZone) {
@@ -325,6 +332,21 @@ export default function ServiceZoneFormPage() {
                             <option value="active">{isArabic ? 'مفعلة (تغطي الحجوزات)' : 'Active'}</option>
                             <option value="inactive">{isArabic ? 'معطلة' : 'Inactive'}</option>
                         </select>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-gray-700 mb-1.5">{isArabic ? 'نقطة انطلاق حافلات المنطقة' : 'Bus starting point of the zone'}</label>
+                        <select
+                            value={form.departure_point_id}
+                            onChange={(e) => setForm({ ...form, departure_point_id: e.target.value })}
+                            className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:ring-1 focus:ring-[#E91E63] focus:border-[#E91E63] outline-none bg-white"
+                        >
+                            <option value="">{isArabic ? 'مقر الشركة (الافتراضي)' : 'Company depot (default)'}</option>
+                            {departurePoints.map((point) => <option key={point.id} value={point.id}>{point.name}</option>)}
+                        </select>
+                        <p className="text-[11px] text-gray-400 mt-1">
+                            {isArabic ? 'منها تنطلق حافلات المنطقة وإليها تعود، وعندها تتجمّع العاملات اللواتي ليس لهن نقطة تجمّع خاصة.' : 'Buses of the zone start and end here; workers without a point of their own gather here.'}
+                        </p>
                     </div>
                 </div>
 

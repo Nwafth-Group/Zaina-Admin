@@ -403,6 +403,7 @@ export default function ServiceFormPage() {
             end_time: '',
             default_duration: 4,
             has_duration_range: false,
+            flexible_arrival: false,
             min_duration: 4,
             max_duration: 6,
             min_workers: 1,
@@ -805,6 +806,7 @@ export default function ServiceFormPage() {
                 end_time: fullServiceData.end_time ? fullServiceData.end_time.slice(0, 5) : '',
                 default_duration: fullServiceData.default_duration || 1,
                 has_duration_range: (String(id) === '2' || String(id) === '3') ? true : !!fullServiceData.has_duration_range,
+                flexible_arrival: !!fullServiceData.flexible_arrival,
                 min_duration: fullServiceData.min_duration || '',
                 max_duration: fullServiceData.max_duration || '',
                 min_workers: fullServiceData.min_workers || 1,
@@ -922,6 +924,7 @@ export default function ServiceFormPage() {
             const isForcedRange = String(id) === '2' || String(id) === '3';
             const hasRange = isForcedRange || data.has_duration_range;
             payload.append('has_duration_range', hasRange ? '1' : '0');
+            payload.append('flexible_arrival', data.flexible_arrival ? '1' : '0');
             if (hasRange) {
                 if (data.min_duration) payload.append('min_duration', data.min_duration);
                 if (data.max_duration) payload.append('max_duration', data.max_duration);
@@ -1847,6 +1850,24 @@ export default function ServiceFormPage() {
                             <label className={LABEL_CLASS}>{t('form.default_duration')} ({t('form.hours')})</label>
                             <input type="number" {...register('default_duration')} className={`${INPUT_CLASS} ${errors.default_duration ? 'border-red-500' : ''}`} />
                             <ErrorMsg name="default_duration" />
+                        </div>
+
+                        <div className="pt-3 border-t border-gray-100">
+                            <label className="flex items-start gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    {...register('flexible_arrival')}
+                                    className="mt-1 w-4 h-4 text-[#E91E63] border-gray-300 rounded focus:ring-[#E91E63]"
+                                />
+                                <span>
+                                    <span className="block text-sm font-semibold text-gray-700">{isArabic ? 'وصول مرن داخل الشفت' : 'Flexible arrival inside the shift'}</span>
+                                    <span className="block text-xs text-gray-500 mt-0.5">
+                                        {isArabic
+                                            ? 'إذا لم تتوفر حافلة في الوقت المحجوز، يؤخّر النظام بداية الخدمة حتى ساعتين داخل الشفت نفسه بدل ترك العامل بلا نقل.'
+                                            : 'When no bus can make the booked time, the system may start the service up to two hours later inside the same shift instead of leaving the worker without transport.'}
+                                    </span>
+                                </span>
+                            </label>
                         </div>
 
                         {!isPedicureManicure && !isOtherService && (
