@@ -121,7 +121,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
     // Fetch active teams list
     const { data: teamsList = [] } = useQuery({
         queryKey: ['activeTeamsList'],
-        queryFn: async () => (await axiosInstance.get('/admin/teams?status=active')).data?.data?.items || [],
+        queryFn: async () => (await axiosInstance.get('/admin/teams?status=active&per_page=100')).data?.data?.items || [],
     });
 
     // Fetch full worker details for editing
@@ -259,7 +259,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                 nationality: fullWorkerData.nationality || '',
                 id_number: fullWorkerData.id_number || '',
                 address: fullWorkerData.address || '',
-                gender: fullWorkerData.gender || 'male',
+                gender: String(fullWorkerData.gender || 'male').toLowerCase(),
                 status: fullWorkerData.status || 'active',
                 team_id: fullWorkerData.team_id ? String(fullWorkerData.team_id) : (fullWorkerData.team?.id ? String(fullWorkerData.team.id) : ''),
                 departure_point_id: fullWorkerData.departure_point_id ? String(fullWorkerData.departure_point_id) : '',
@@ -268,6 +268,25 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
             });
         }
     }, [fullWorkerData, isEditMode, reset]);
+
+    // Re-sync select values once async lookup lists finish loading
+    useEffect(() => {
+        if (isEditMode && fullWorkerData && teamsList.length > 0) {
+            const teamId = fullWorkerData.team_id ? String(fullWorkerData.team_id) : (fullWorkerData.team?.id ? String(fullWorkerData.team.id) : '');
+            if (teamId) {
+                setValue('team_id', teamId);
+            }
+        }
+    }, [teamsList, fullWorkerData, isEditMode, setValue]);
+
+    useEffect(() => {
+        if (isEditMode && fullWorkerData && gatheringPoints.length > 0) {
+            const dpId = fullWorkerData.departure_point_id ? String(fullWorkerData.departure_point_id) : '';
+            if (dpId) {
+                setValue('departure_point_id', dpId);
+            }
+        }
+    }, [gatheringPoints, fullWorkerData, isEditMode, setValue]);
 
     useEffect(() => {
         if (!watchGender || !Array.isArray(selectedServiceIds) || selectedServiceIds.length === 0) return;
@@ -527,7 +546,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                         <SelectField registration={register('team_id')}>
                             <option value="">-- {isArabic ? 'بدون فريق (غير مسند)' : 'No Team Assigned'} --</option>
                             {teamsList.map((team) => (
-                                <option key={team.id} value={team.id}>
+                                <option key={team.id} value={String(team.id)}>
                                     {isArabic ? team.name_ar : team.name_en || team.name_ar} ({team.code})
                                 </option>
                             ))}
