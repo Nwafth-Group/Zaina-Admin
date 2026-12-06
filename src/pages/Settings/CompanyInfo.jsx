@@ -3,10 +3,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axios.js';
+import { hasPermission } from '../../utils/permissions.js';
 
 export default function CompanyInfo() {
     const { t, i18n } = useTranslation('settings');
     const isArabic = i18n.language?.startsWith('ar');
+    const canEdit = hasPermission('company_info.edit');
     const queryClient = useQueryClient();
 
     // Form states
@@ -406,18 +408,20 @@ export default function CompanyInfo() {
                 </div>
 
                 {/* Actions */}
-                <div className="border-t border-gray-100 pt-4 flex justify-end">
-                    <button
-                        type="submit"
-                        disabled={updateMutation.isPending}
-                        className="px-5 py-2.5 rounded-lg bg-[#E91E63] hover:bg-[#D81B60] active:bg-[#C2185B] text-white font-bold text-xs transition shadow-sm disabled:opacity-50"
-                    >
-                        {updateMutation.isPending 
-                            ? (isArabic ? 'جاري الحفظ...' : 'Saving...') 
-                            : (isArabic ? 'حفظ التعديلات' : 'Save Changes')
-                        }
-                    </button>
-                </div>
+                {canEdit && (
+                    <div className="border-t border-gray-100 pt-4 flex justify-end">
+                        <button
+                            type="submit"
+                            disabled={updateMutation.isPending}
+                            className="px-5 py-2.5 rounded-lg bg-[#E91E63] hover:bg-[#D81B60] active:bg-[#C2185B] text-white font-bold text-xs transition shadow-sm disabled:opacity-50"
+                        >
+                            {updateMutation.isPending 
+                                ? (isArabic ? 'جاري الحفظ...' : 'Saving...') 
+                                : (isArabic ? 'حفظ التعديلات' : 'Save Changes')
+                            }
+                        </button>
+                    </div>
+                )}
             </form>
         </div>
     );

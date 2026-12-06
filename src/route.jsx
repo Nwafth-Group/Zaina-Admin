@@ -192,8 +192,13 @@ export const router = createBrowserRouter([
             { path: 'employees', element: <Employees /> },
           ],
         },
-        { path: 'settings', element: <Settings /> },
-        { path: 'settings/company-info', element: <CompanyInfo /> },
+        {
+          element: <PermissionRoute permission="company_info.view" />,
+          children: [
+            { path: 'settings', element: <Settings /> },
+            { path: 'settings/company-info', element: <CompanyInfo /> },
+          ],
+        },
         {
           element: <PermissionRoute permission="drivers.view" />,
           children: [
