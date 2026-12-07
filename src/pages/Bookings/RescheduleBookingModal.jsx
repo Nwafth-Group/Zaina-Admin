@@ -25,6 +25,19 @@ const getSaturdayStartStr = (dateStr) => {
     return `${year}-${month}-${dayOfMonth}`;
 };
 
+const normalizeDateStr = (val) => {
+    if (!val) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10);
+    const parsed = new Date(val);
+    if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const d = String(parsed.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+    return '';
+};
+
 export default function RescheduleBookingModal({ booking, onClose, onSuccess }) {
     const { t, i18n } = useTranslation('bookings');
     const queryClient = useQueryClient();
@@ -33,12 +46,13 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
     const isThreeVisits = booking.visit_type === 'three_visits_per_week' || booking.visit_type === '3_days_per_week';
 
     // Parse initial dates from schedule
-    const initialDates = (booking.visit_schedule || []).map(v => v.visit_date);
+    const initialDates = (booking.visit_schedule || []).map(v => normalizeDateStr(v.visit_date)).filter(Boolean);
     if (initialDates.length === 0 && (booking.raw_booking_date || booking.booking_date)) {
-        initialDates.push(booking.raw_booking_date || booking.booking_date);
+        const fallbackDate = normalizeDateStr(booking.raw_booking_date || booking.booking_date);
+        if (fallbackDate) initialDates.push(fallbackDate);
     }
     
-    // Parse initial start time
+    // Parse initial start time (supports 24h and 12h AM/PM fallback)
     const getInitialTime = () => {
         if (booking.raw_start_time) {
             return booking.raw_start_time.substring(0, 5);
@@ -50,8 +64,17 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
             return booking.start_time.substring(0, 5);
         }
         if (booking.time_slot) {
-            const match = booking.time_slot.match(/^(\d{2}:\d{2})/);
-            if (match) return match[1];
+            const match12 = booking.time_slot.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+            if (match12) {
+                let h = parseInt(match12[1], 10);
+                const m = match12[2];
+                const period = match12[3].toUpperCase();
+                if (period === 'PM' && h < 12) h += 12;
+                if (period === 'AM' && h === 12) h = 0;
+                return `${String(h).padStart(2, '0')}:${m}`;
+            }
+            const match24 = booking.time_slot.match(/^(\d{2}:\d{2})/);
+            if (match24) return match24[1];
         }
         return '08:00';
     };
@@ -137,6 +160,7 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
             queryClient.invalidateQueries({ queryKey: ['bookingDetail', Number(booking.id)] });
             queryClient.invalidateQueries({ queryKey: ['dailyOperations'] });
             queryClient.invalidateQueries({ queryKey: ['transportDispatch'] });
+            queryClient.invalidateQueries({ queryKey: ['transport-plan'] });
             onSuccess?.();
             onClose();
         },
