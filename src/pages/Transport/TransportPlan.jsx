@@ -14,6 +14,21 @@ const todayLocal = () => {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
+const toMinutes = (hhmm) => {
+    if (!hhmm || !hhmm.includes(':')) return null;
+    const [h, m] = hhmm.split(':').map(Number);
+    return Number.isNaN(h) || Number.isNaN(m) ? null : h * 60 + m;
+};
+
+const addMinutesToHHMM = (hhmm, mins) => {
+    const base = toMinutes(hhmm);
+    if (base === null) return hhmm;
+    const total = (base + mins) % 1440;
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
 const ISSUE_TEXT = {
     depot_missing: {
         ar: 'لا توجد نقطة انطلاق بإحداثيات لتكون مقر الشركة. أضف نقطة انطلاق أولاً.',
@@ -475,11 +490,27 @@ export default function TransportPlan() {
                                                                             : stop.location_type === 'point'
                                                                                 ? `${isArabic ? 'نقطة تجمّع' : 'Gathering point'}${stop.label ? ` · ${stop.label}` : ''}`
                                                                                 : (stop.dropoffs[0]?.customer_name || stop.pickups[0]?.customer_name || (isArabic ? 'عميل' : 'Customer'))}
-                                                                        {stop.planned_departure_time !== stop.planned_arrival_time && (
-                                                                            <span className="ms-2 font-semibold text-gray-400">
-                                                                                {isArabic ? `المغادرة ${time(stop.planned_departure_time)}` : `leaves ${time(stop.planned_departure_time)}`}
-                                                                            </span>
-                                                                        )}
+                                                                        {(() => {
+                                                                            const hasActivity = (stop.pickups?.length > 0) || (stop.dropoffs?.length > 0);
+                                                                            const arrMin = toMinutes(stop.planned_arrival_time);
+                                                                            const depMin = toMinutes(stop.planned_departure_time);
+                                                                            const stopServiceMin = Number(rules.stop_service_minutes ?? 3);
+                                                                            if (!hasActivity && stop.planned_departure_time === stop.planned_arrival_time) {
+                                                                                return null;
+                                                                            }
+                                                                            const waitDiff = (arrMin !== null && depMin !== null && depMin > arrMin) ? (depMin - arrMin) : 0;
+                                                                            const totalStopMin = waitDiff + (hasActivity ? stopServiceMin : 0);
+                                                                            const effectiveDep = waitDiff > 0
+                                                                                ? stop.planned_departure_time
+                                                                                : addMinutesToHHMM(stop.planned_arrival_time, stopServiceMin);
+                                                                            return (
+                                                                                <span className="ms-2 inline-flex items-center gap-1 font-semibold text-gray-500">
+                                                                                    <span>{isArabic ? `توقف ${totalStopMin} د` : `${totalStopMin} min stop`}</span>
+                                                                                    <span>·</span>
+                                                                                    <span>{isArabic ? `المغادرة ${time(effectiveDep)}` : `leaves ${time(effectiveDep)}`}</span>
+                                                                                </span>
+                                                                            );
+                                                                        })()}
                                                                     </p>
                                                                     {stop.location_type === 'customer' && stop.label && (
                                                                         <p className="text-[11px] text-gray-500 truncate">{stop.label}</p>
