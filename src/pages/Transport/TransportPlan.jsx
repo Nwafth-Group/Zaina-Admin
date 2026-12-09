@@ -218,8 +218,22 @@ export default function TransportPlan() {
 
     const renderPerson = (leg) => (
         <li key={leg.leg_id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-            <span className="font-bold text-gray-900">{leg.worker_name || '—'}</span>
-            {leg.booking_ref && <span className="text-gray-400" dir="ltr">{leg.booking_ref}</span>}
+            {leg.worker_id ? (
+                <Link to={`/admin/workers/${leg.worker_id}`} className="font-bold text-gray-900 hover:text-[#E91E63] hover:underline transition">
+                    {leg.worker_name || '—'}
+                </Link>
+            ) : (
+                <span className="font-bold text-gray-900">{leg.worker_name || '—'}</span>
+            )}
+            {leg.booking_ref && (
+                leg.booking_id ? (
+                    <Link to={`/admin/bookings/${leg.booking_id}`} className="text-gray-500 hover:text-[#E91E63] hover:underline font-mono transition" dir="ltr">
+                        {leg.booking_ref}
+                    </Link>
+                ) : (
+                    <span className="text-gray-400" dir="ltr">{leg.booking_ref}</span>
+                )
+            )}
             {leg.booked_start && leg.service_start && leg.type !== 'return' && leg.service_start !== leg.booked_start && (
                 <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">
                     {isArabic ? `وصول مرن: تبدأ الخدمة ${time(leg.service_start)} بدل ${time(leg.booked_start)}` : `Flexible: starts ${time(leg.service_start)} instead of ${time(leg.booked_start)}`}
@@ -408,9 +422,22 @@ export default function TransportPlan() {
                                         <tbody>
                                             {unserved.map((leg) => (
                                                 <tr key={leg.leg_id} className="border-t border-rose-200 text-rose-950">
-                                                    <td className="py-1.5 pe-3 font-bold">{leg.worker_name || '—'} <span className="font-normal text-rose-700" dir="ltr">{leg.worker_phone}</span></td>
+                                                    <td className="py-1.5 pe-3 font-bold">
+                                                        {leg.worker_id ? (
+                                                            <Link to={`/admin/workers/${leg.worker_id}`} className="hover:text-[#E91E63] hover:underline transition">
+                                                                {leg.worker_name || '—'}
+                                                            </Link>
+                                                        ) : (leg.worker_name || '—')}{' '}
+                                                        <span className="font-normal text-rose-700" dir="ltr">{leg.worker_phone}</span>
+                                                    </td>
                                                     <td className="py-1.5 pe-3">{LEG_TEXT[leg.type]?.[lang] || leg.type}</td>
-                                                    <td className="py-1.5 pe-3" dir="ltr">{leg.booking_ref || '—'}</td>
+                                                    <td className="py-1.5 pe-3" dir="ltr">
+                                                        {leg.booking_ref && leg.booking_id ? (
+                                                            <Link to={`/admin/bookings/${leg.booking_id}`} className="hover:text-[#E91E63] hover:underline font-mono transition">
+                                                                {leg.booking_ref}
+                                                            </Link>
+                                                        ) : (leg.booking_ref || '—')}
+                                                    </td>
                                                     <td className="py-1.5 pe-3">{time(leg.pickup_earliest)} – {time(leg.pickup_latest)}</td>
                                                     <td className="py-1.5 pe-3">{REASON_TEXT[leg.reason]?.[lang] || leg.reason}</td>
                                                     <td className="py-1.5 text-end whitespace-nowrap">
@@ -441,14 +468,20 @@ export default function TransportPlan() {
                                 <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200">
                                     <div>
                                         <h2 className="text-sm font-black text-gray-900">
-                                            {vehicle.name}
+                                            <Link to="/admin/vehicles" className="hover:text-[#E91E63] hover:underline transition">
+                                                {vehicle.name}
+                                            </Link>
                                             {vehicle.plate && <span className="ms-2 text-xs font-semibold text-gray-500" dir="ltr">· {vehicle.plate}</span>}
-                                            {vehicle.zone && <span className="ms-2 px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[11px] font-bold">{vehicle.zone.name}</span>}
+                                            {vehicle.zone && (
+                                                <Link to={`/admin/service-zones/${vehicle.zone.id}/edit`} className="ms-2 px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 text-[11px] font-bold transition">
+                                                    {vehicle.zone.name}
+                                                </Link>
+                                            )}
                                         </h2>
                                         <p className="text-[11px] text-gray-500 mt-0.5">
                                             {vehicle.capacity} {isArabic ? 'مقعداً' : 'seats'} ·{' '}
                                             {vehicle.driver
-                                                ? <>{isArabic ? 'السائق' : 'Driver'}: <b>{vehicle.driver.name}</b> <span dir="ltr">{vehicle.driver.mobile}</span></>
+                                                ? <>{isArabic ? 'السائق' : 'Driver'}: <Link to={`/admin/drivers/${vehicle.driver.id}/edit`} className="font-bold text-gray-800 hover:text-[#E91E63] hover:underline transition">{vehicle.driver.name}</Link> <span dir="ltr">{vehicle.driver.mobile}</span></>
                                                 : <span className="text-amber-600 font-bold">{isArabic ? 'بلا سائق معيّن' : 'No driver assigned'}</span>}
                                         </p>
                                     </div>
@@ -548,9 +581,23 @@ export default function TransportPlan() {
                             <ul className="space-y-1 text-xs">
                                 {external.map((leg) => (
                                     <li key={leg.leg_key} className="flex flex-wrap items-center gap-x-2">
-                                        <span className="font-bold text-gray-900">{leg.worker_name || '—'}</span>
+                                        {leg.worker_id ? (
+                                            <Link to={`/admin/workers/${leg.worker_id}`} className="font-bold text-gray-900 hover:text-[#E91E63] hover:underline transition">
+                                                {leg.worker_name || '—'}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-bold text-gray-900">{leg.worker_name || '—'}</span>
+                                        )}
                                         <span className="text-gray-500">{LEG_TEXT[leg.type]?.[lang] || leg.type}</span>
-                                        {leg.booking_ref && <span className="text-gray-400" dir="ltr">{leg.booking_ref}</span>}
+                                        {leg.booking_ref && (
+                                            leg.booking_id ? (
+                                                <Link to={`/admin/bookings/${leg.booking_id}`} className="text-gray-500 hover:text-[#E91E63] hover:underline font-mono transition" dir="ltr">
+                                                    {leg.booking_ref}
+                                                </Link>
+                                            ) : (
+                                                <span className="text-gray-400" dir="ltr">{leg.booking_ref}</span>
+                                            )
+                                        )}
                                         {canEdit && (
                                             <button type="button" onClick={() => removeManualMutation.mutate(leg)} disabled={removeManualMutation.isPending} className="text-[#E91E63] font-bold hover:underline cursor-pointer">
                                                 {isArabic ? 'إعادة للتخطيط الآلي' : 'Return to automatic'}
