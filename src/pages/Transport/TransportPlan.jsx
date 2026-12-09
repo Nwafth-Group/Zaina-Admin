@@ -572,115 +572,135 @@ export default function TransportPlan() {
             )}
 
             {manual && (
-                <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setManual(null)}>
-                    <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-3 text-xs">
-                        <div>
-                            <h2 className="text-sm font-black text-gray-900">{isArabic ? 'تعديل يدوي للمشوار' : 'Manual change'}</h2>
-                            <p className="text-gray-500 mt-0.5">
-                                <b className="text-gray-800">{manual.leg.worker_name}</b> · {LEG_TEXT[manual.leg.type]?.[lang]} {manual.leg.booking_ref && <span dir="ltr">· {manual.leg.booking_ref}</span>}
-                            </p>
+                <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={() => setManual(null)}>
+                    <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-lg overflow-hidden text-xs">
+                        <div className="flex items-start justify-between gap-3 px-6 py-4 bg-gray-50/80 border-b border-gray-100">
+                            <div>
+                                <h2 className="text-base font-black text-gray-900">{isArabic ? 'تعديل يدوي للمشوار' : 'Manual change'}</h2>
+                                <p className="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-x-1.5">
+                                    <span className="font-bold text-gray-800">{manual.leg.worker_name}</span>
+                                    <span>·</span>
+                                    <span className="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700 font-semibold text-[11px]">{LEG_TEXT[manual.leg.type]?.[lang]}</span>
+                                    {manual.leg.booking_ref && <span className="text-gray-400 font-mono" dir="ltr">{manual.leg.booking_ref}</span>}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setManual(null)}
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 transition cursor-pointer text-base font-bold"
+                                aria-label={isArabic ? 'إغلاق' : 'Close'}
+                            >
+                                ×
+                            </button>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
-                            {[['vehicle', isArabic ? 'وضعه على حافلة' : 'Place on a bus'], ['external', isArabic ? 'رُتّب خارج الحافلات' : 'Arranged outside the buses']].map(([value, label]) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    onClick={() => { setManualForm({ ...manualForm, mode: value }); setPreview(null); }}
-                                    className={`px-3 py-2 rounded-lg font-bold border cursor-pointer ${manualForm.mode === value ? 'bg-[#E91E63] text-white border-[#E91E63]' : 'bg-white text-gray-700 border-gray-200'}`}
-                                >
-                                    {label}
-                                </button>
-                            ))}
+                        <div className="p-6 space-y-5">
+                            <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
+                                {[['vehicle', isArabic ? 'وضعه على حافلة' : 'Place on a bus'], ['external', isArabic ? 'رُتّب خارج الحافلات' : 'Arranged outside the buses']].map(([value, label]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => { setManualForm({ ...manualForm, mode: value }); setPreview(null); }}
+                                        className={`px-3 py-2.5 rounded-lg font-bold transition cursor-pointer ${manualForm.mode === value ? 'bg-[#E91E63] text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {manualForm.mode === 'vehicle' ? (
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 mb-1.5">{isArabic ? 'الحافلة' : 'Bus'}</label>
+                                        <select
+                                            value={manualForm.vehicle_id}
+                                            onChange={(e) => { setManualForm({ ...manualForm, vehicle_id: e.target.value }); setPreview(null); }}
+                                            className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-gray-800 bg-white outline-none transition focus:border-[#E91E63] focus:ring-2 focus:ring-[#E91E63]/15"
+                                        >
+                                            <option value="">-- {isArabic ? 'اختر الحافلة' : 'Choose bus'} --</option>
+                                            {(() => {
+                                                const active = vehicles.filter((v) => v.status === 'active');
+                                                const legZoneId = manual.leg?.zone_id ?? vehicles.find((v) => String(v.id) === String(manual.leg?.vehicle_id))?.zone?.id ?? null;
+                                                const isPreferred = (v) => (v.trips?.length || 0) === 0 || !v.zone || (legZoneId !== null && v.zone?.id === legZoneId);
+                                                const preferred = active.filter(isPreferred);
+                                                const others = active.filter((v) => !isPreferred(v));
+                                                const label = (v) => {
+                                                    const zoneText = v.zone?.name || (isArabic ? 'كل المناطق' : 'All zones');
+                                                    const loadText = (v.trips?.length || 0) === 0
+                                                        ? (isArabic ? 'فارغة' : 'empty')
+                                                        : `${v.trips.length} ${isArabic ? 'رحلات' : 'trips'}`;
+                                                    return `${v.name} (${zoneText} · ${loadText})`;
+                                                };
+                                                return (
+                                                    <>
+                                                        {preferred.length > 0 && (
+                                                            <optgroup label={isArabic ? 'حافلات المنطقة أو الفارغة' : 'Zone or empty buses'}>
+                                                                {preferred.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
+                                                            </optgroup>
+                                                        )}
+                                                        {others.length > 0 && (
+                                                            <optgroup label={isArabic ? 'حافلات مناطق أخرى (إعارة)' : 'Other zones (lend)'}>
+                                                                {others.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
+                                                            </optgroup>
+                                                        )}
+                                                    </>
+                                                );
+                                            })()}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 mb-1.5">{isArabic ? 'تأخير مقبول' : 'Accepted delay'}</label>
+                                        <select
+                                            value={manualForm.allow_minutes}
+                                            onChange={(e) => { setManualForm({ ...manualForm, allow_minutes: e.target.value }); setPreview(null); }}
+                                            className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-gray-800 bg-white outline-none transition focus:border-[#E91E63] focus:ring-2 focus:ring-[#E91E63]/15"
+                                        >
+                                            {[0, 15, 30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m === 0 ? (isArabic ? 'بلا تأخير' : 'None') : `${m} ${isArabic ? 'دقيقة' : 'min'}`}</option>)}
+                                        </select>
+                                        <p className="text-[11px] text-gray-400 mt-1">
+                                            {isArabic ? 'يُسمح به فقط عند الحاجة لإدراج المشوار دون التأثير على الآخرين.' : 'Used only when needed to fit the leg without displacing others.'}
+                                        </p>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-gray-600 bg-gray-50 border border-gray-200 rounded-xl p-4 leading-relaxed">
+                                    {isArabic
+                                        ? 'يُستبعد هذا المشوار من الحافلات ومن التنبيهات (تاكسي أو وسيلة خاصة). باقي الخطة لا يتغير.'
+                                        : 'This leg leaves the buses and the alerts (taxi or own transport). The rest of the plan does not change.'}
+                                </p>
+                            )}
+
+                            {preview && (
+                                <div className={`rounded-xl p-4 border space-y-1.5 ${preview.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`}>
+                                    {preview.ok ? (
+                                        <>
+                                            <p className="font-bold text-xs">{isArabic ? 'يمكن تنفيذه، ولا يفقد أي عامل آخر حافلته.' : 'This works, and nobody else loses their bus.'}</p>
+                                            {preview.legs?.length > 1 && <p className="text-[11px]">{isArabic ? `يُطبَّق على كامل الفريق (${preview.legs.length} أفراد).` : `Applies to the whole team (${preview.legs.length} members).`}</p>}
+                                            {preview.legs?.[0]?.planned_pickup_time && (
+                                                <p className="text-[11px] font-semibold">
+                                                    {isArabic ? 'الالتقاط' : 'Pickup'}: <span className="font-black">{time(preview.legs[0].planned_pickup_time)}</span> · {isArabic ? 'الوصول' : 'Arrival'}: <span className="font-black">{time(preview.legs[0].planned_dropoff_time)}</span>
+                                                </p>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <p className="font-bold text-xs">{MANUAL_REASON[preview.reason]?.[lang] || preview.reason}</p>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
-                        {manualForm.mode === 'vehicle' ? (
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block font-bold text-gray-600 mb-1">{isArabic ? 'الحافلة' : 'Bus'}</label>
-                                    <select
-                                        value={manualForm.vehicle_id}
-                                        onChange={(e) => { setManualForm({ ...manualForm, vehicle_id: e.target.value }); setPreview(null); }}
-                                        className="w-full border border-gray-200 rounded-lg px-3 py-2 bg-white outline-none focus:border-[#E91E63]"
-                                    >
-                                        <option value="">-- {isArabic ? 'اختر' : 'Choose'} --</option>
-                                        {(() => {
-                                            const active = vehicles.filter((v) => v.status === 'active');
-                                            const legZoneId = manual.leg?.zone_id ?? vehicles.find((v) => String(v.id) === String(manual.leg?.vehicle_id))?.zone?.id ?? null;
-                                            const isPreferred = (v) => (v.trips?.length || 0) === 0 || !v.zone || (legZoneId !== null && v.zone?.id === legZoneId);
-                                            const preferred = active.filter(isPreferred);
-                                            const others = active.filter((v) => !isPreferred(v));
-                                            const label = (v) => {
-                                                const zoneText = v.zone?.name || (isArabic ? 'كل المناطق' : 'All zones');
-                                                const loadText = (v.trips?.length || 0) === 0
-                                                    ? (isArabic ? 'فارغة' : 'empty')
-                                                    : `${v.trips.length} ${isArabic ? 'رحلات' : 'trips'}`;
-                                                return `${v.name} (${zoneText} · ${loadText})`;
-                                            };
-                                            return (
-                                                <>
-                                                    {preferred.length > 0 && (
-                                                        <optgroup label={isArabic ? 'حافلات المنطقة أو الفارغة' : 'Zone or empty buses'}>
-                                                            {preferred.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
-                                                        </optgroup>
-                                                    )}
-                                                    {others.length > 0 && (
-                                                        <optgroup label={isArabic ? 'حافلات مناطق أخرى (إعارة)' : 'Other zones (lend)'}>
-                                                            {others.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
-                                                        </optgroup>
-                                                    )}
-                                                </>
-                                            );
-                                        })()}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block font-bold text-gray-600 mb-1">{isArabic ? 'تأخير مقبول' : 'Accepted delay'}</label>
-                                    <select
-                                        value={manualForm.allow_minutes}
-                                        onChange={(e) => { setManualForm({ ...manualForm, allow_minutes: e.target.value }); setPreview(null); }}
-                                        className="w-full border border-gray-200 rounded-lg px-3 py-2 bg-white outline-none focus:border-[#E91E63]"
-                                    >
-                                        {[0, 15, 30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m === 0 ? (isArabic ? 'بلا تأخير' : 'None') : `${m} ${isArabic ? 'دقيقة' : 'min'}`}</option>)}
-                                    </select>
-                                </div>
-                            </div>
-                        ) : (
-                            <p className="text-gray-600 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                                {isArabic
-                                    ? 'يُستبعد هذا المشوار من الحافلات ومن التنبيهات (تاكسي أو وسيلة خاصة). باقي الخطة لا يتغير.'
-                                    : 'This leg leaves the buses and the alerts (taxi or own transport). The rest of the plan does not change.'}
-                            </p>
-                        )}
-
-                        {preview && (
-                            <div className={`rounded-lg p-3 border ${preview.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`}>
-                                {preview.ok ? (
-                                    <>
-                                        <p className="font-bold">{isArabic ? 'يمكن تنفيذه، ولا يفقد أي عامل آخر حافلته.' : 'This works, and nobody else loses their bus.'}</p>
-                                        {preview.legs?.length > 1 && <p>{isArabic ? `يُطبَّق على كامل الفريق (${preview.legs.length} أفراد).` : `Applies to the whole team (${preview.legs.length} members).`}</p>}
-                                        {preview.legs?.[0]?.planned_pickup_time && (
-                                            <p>{isArabic ? 'الالتقاط' : 'Pickup'} {time(preview.legs[0].planned_pickup_time)} · {isArabic ? 'الوصول' : 'Arrival'} {time(preview.legs[0].planned_dropoff_time)}</p>
-                                        )}
-                                    </>
-                                ) : (
-                                    <p className="font-bold">{MANUAL_REASON[preview.reason]?.[lang] || preview.reason}</p>
-                                )}
-                            </div>
-                        )}
-
-                        <div className="flex flex-wrap justify-between gap-2 pt-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 bg-gray-50/70 border-t border-gray-100">
                             <div>
                                 {manual.leg.manual_mode && (
-                                    <button type="button" onClick={() => removeManualMutation.mutate(manual.leg)} disabled={removeManualMutation.isPending} className="px-3 py-2 rounded-lg font-bold border border-gray-200 text-gray-700 cursor-pointer">
+                                    <button type="button" onClick={() => removeManualMutation.mutate(manual.leg)} disabled={removeManualMutation.isPending} className="px-3.5 py-2 rounded-xl font-bold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition cursor-pointer">
                                         {isArabic ? 'إعادة للتخطيط الآلي' : 'Return to automatic'}
                                     </button>
                                 )}
                             </div>
-                            <div className="flex gap-2">
-                                <button type="button" onClick={() => setManual(null)} className="px-3 py-2 rounded-lg font-bold border border-gray-200 text-gray-700 cursor-pointer">{isArabic ? 'إغلاق' : 'Close'}</button>
+                            <div className="flex items-center gap-2">
+                                <button type="button" onClick={() => setManual(null)} className="px-4 py-2 rounded-xl font-bold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition cursor-pointer">{isArabic ? 'إغلاق' : 'Close'}</button>
                                 {preview?.ok ? (
-                                    <button type="button" onClick={() => saveManualMutation.mutate()} disabled={saveManualMutation.isPending} className="bg-[#E91E63] text-white px-4 py-2 rounded-lg font-bold hover:bg-[#D81B60] disabled:opacity-60 cursor-pointer">
+                                    <button type="button" onClick={() => saveManualMutation.mutate()} disabled={saveManualMutation.isPending} className="bg-[#E91E63] text-white px-5 py-2 rounded-xl font-bold hover:bg-[#D81B60] disabled:opacity-60 transition shadow-sm cursor-pointer">
                                         {saveManualMutation.isPending ? (isArabic ? 'جارٍ الحفظ…' : 'Saving…') : (isArabic ? 'تأكيد' : 'Confirm')}
                                     </button>
                                 ) : (
@@ -688,7 +708,7 @@ export default function TransportPlan() {
                                         type="button"
                                         onClick={() => previewMutation.mutate()}
                                         disabled={previewMutation.isPending || (manualForm.mode === 'vehicle' && !manualForm.vehicle_id)}
-                                        className="bg-gray-900 text-white px-4 py-2 rounded-lg font-bold disabled:opacity-50 cursor-pointer"
+                                        className="bg-gray-900 text-white px-5 py-2 rounded-xl font-bold hover:bg-gray-800 disabled:opacity-50 transition shadow-sm cursor-pointer"
                                     >
                                         {previewMutation.isPending ? (isArabic ? 'جارٍ الفحص…' : 'Checking…') : (isArabic ? 'فحص الأثر' : 'Check effect')}
                                     </button>
