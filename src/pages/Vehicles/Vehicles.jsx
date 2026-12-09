@@ -57,11 +57,11 @@ export default function Vehicles() {
             ? axiosInstance.put(`/admin/vehicles/${editing.id}`, payload)
             : axiosInstance.post('/admin/vehicles', payload)),
         onSuccess: () => {
-            toast.success(isArabic ? 'تم حفظ المركبة' : 'Vehicle saved');
+            toast.success(isArabic ? 'تم حفظ المركبة' : 'Vehicle saved', { id: 'vehicle-save' });
             setEditing(null);
             refresh();
         },
-        onError: (err) => toast.error(firstError(err, isArabic ? 'تعذر حفظ المركبة' : 'Could not save the vehicle')),
+        onError: (err) => toast.error(firstError(err, isArabic ? 'تعذر حفظ المركبة' : 'Could not save the vehicle'), { id: 'vehicle-save' }),
     });
 
     const deleteMutation = useMutation({
@@ -89,6 +89,7 @@ export default function Vehicles() {
 
     const submit = (e) => {
         e.preventDefault();
+        if (saveMutation.isPending) return;
         saveMutation.mutate({
             ...form,
             capacity: Number(form.capacity),

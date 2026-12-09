@@ -1,7 +1,18 @@
-import React ,{Suspense} from 'react'
+import React, { Suspense, useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Toaster } from 'react-hot-toast'
+import toast, { Toaster, useToasterStore } from 'react-hot-toast'
+
+function ToastLimiter({ max = 1 }) {
+  const { toasts } = useToasterStore()
+  useEffect(() => {
+    toasts
+      .filter((t) => t.visible)
+      .filter((_, i) => i >= max)
+      .forEach((t) => toast.dismiss(t.id))
+  }, [toasts, max])
+  return null
+}
 
 // استدعاء ملف الـ routes اللي عملته
 // ملاحظة: تأكد إنك عامل export للـ router من ملف route.jsx
@@ -21,7 +32,7 @@ const queryClient = new QueryClient({
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-
+      <ToastLimiter max={1} />
       <Toaster 
         position="top-center"
         toastOptions={{
