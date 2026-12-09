@@ -159,7 +159,10 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                 return true;
             }),
         nationality: yup.string().required(t('validation.required')),
-        id_number: yup.string().required(t('validation.required')),
+        id_number: yup
+            .string()
+            .required(t('validation.required'))
+            .matches(/^\d{14}$/, isArabic ? 'يجب أن يتكون رقم الهوية من 14 رقماً' : 'ID number must be exactly 14 digits'),
         address: yup.string().required(t('validation.required')),
         gender: yup.string().oneOf(['male', 'female']).required(t('validation.required')),
         status: yup.string().oneOf(['active', 'inactive', 'suspended']).required(t('validation.required')),
@@ -491,7 +494,14 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                     </div>
                     <div>
                         <label className={LABEL_CLASS}>{isArabic ? 'رقم الهوية' : 'ID Number'}</label>
-                        <input {...register('id_number')} className={`${INPUT_CLASS} ${errors.id_number ? 'border-red-500' : ''}`} />
+                        <input
+                            {...register('id_number')}
+                            maxLength={14}
+                            inputMode="numeric"
+                            dir="ltr"
+                            placeholder="14 digits"
+                            className={`${INPUT_CLASS} ${errors.id_number ? 'border-red-500' : ''}`}
+                        />
                         <ErrorMsg name="id_number" />
                     </div>
                     <div>

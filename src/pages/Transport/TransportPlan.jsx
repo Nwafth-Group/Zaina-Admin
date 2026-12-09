@@ -479,11 +479,11 @@ export default function TransportPlan() {
                                                             )}
                                                         </span>
                                                     </div>
-                                                    <ol className="space-y-1.5">
+                                                    <ol className="space-y-3">
                                                         {trip.stops.map((stop) => (
-                                                            <li key={stop.id} className="grid grid-cols-[4.5rem_1fr] gap-3 text-xs">
-                                                                <span className="font-black text-gray-900 tabular-nums">{time(stop.planned_arrival_time)}</span>
-                                                                <div className="min-w-0">
+                                                            <li key={stop.id} className="grid grid-cols-[5.5rem_1fr] gap-4 text-xs items-start">
+                                                                <span className="font-black text-gray-900 tabular-nums pt-0.5">{time(stop.planned_arrival_time)}</span>
+                                                                <div className="min-w-0 space-y-1.5">
                                                                     <p className="font-bold text-gray-800">
                                                                         {stop.location_type === 'depot'
                                                                             ? `${isArabic ? 'المقر' : 'Depot'}${stop.label ? ` · ${stop.label}` : ''}`
@@ -516,15 +516,15 @@ export default function TransportPlan() {
                                                                         <p className="text-[11px] text-gray-500 truncate">{stop.label}</p>
                                                                     )}
                                                                     {stop.dropoffs.length > 0 && (
-                                                                        <div className="mt-1">
-                                                                            <p className="text-[11px] font-bold text-emerald-700">{isArabic ? `ينزل (${stop.dropoffs.length})` : `Getting off (${stop.dropoffs.length})`}</p>
-                                                                            <ul className="space-y-0.5">{stop.dropoffs.map(renderPerson)}</ul>
+                                                                        <div className="mt-2 ps-2.5 border-s-2 border-emerald-200">
+                                                                            <p className="text-[11px] font-bold text-emerald-700 mb-1">{isArabic ? `ينزل (${stop.dropoffs.length})` : `Getting off (${stop.dropoffs.length})`}</p>
+                                                                            <ul className="space-y-1">{stop.dropoffs.map(renderPerson)}</ul>
                                                                         </div>
                                                                     )}
                                                                     {stop.pickups.length > 0 && (
-                                                                        <div className="mt-1">
-                                                                            <p className="text-[11px] font-bold text-indigo-700">{isArabic ? `يصعد (${stop.pickups.length})` : `Boarding (${stop.pickups.length})`}</p>
-                                                                            <ul className="space-y-0.5">{stop.pickups.map(renderPerson)}</ul>
+                                                                        <div className="mt-2 ps-2.5 border-s-2 border-indigo-200">
+                                                                            <p className="text-[11px] font-bold text-indigo-700 mb-1">{isArabic ? `يصعد (${stop.pickups.length})` : `Boarding (${stop.pickups.length})`}</p>
+                                                                            <ul className="space-y-1">{stop.pickups.map(renderPerson)}</ul>
                                                                         </div>
                                                                     )}
                                                                 </div>
@@ -604,7 +604,34 @@ export default function TransportPlan() {
                                         className="w-full border border-gray-200 rounded-lg px-3 py-2 bg-white outline-none focus:border-[#E91E63]"
                                     >
                                         <option value="">-- {isArabic ? 'اختر' : 'Choose'} --</option>
-                                        {vehicles.filter((v) => v.status === 'active').map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                                        {(() => {
+                                            const active = vehicles.filter((v) => v.status === 'active');
+                                            const legZoneId = manual.leg?.zone_id ?? vehicles.find((v) => String(v.id) === String(manual.leg?.vehicle_id))?.zone?.id ?? null;
+                                            const isPreferred = (v) => (v.trips?.length || 0) === 0 || !v.zone || (legZoneId !== null && v.zone?.id === legZoneId);
+                                            const preferred = active.filter(isPreferred);
+                                            const others = active.filter((v) => !isPreferred(v));
+                                            const label = (v) => {
+                                                const zoneText = v.zone?.name || (isArabic ? 'كل المناطق' : 'All zones');
+                                                const loadText = (v.trips?.length || 0) === 0
+                                                    ? (isArabic ? 'فارغة' : 'empty')
+                                                    : `${v.trips.length} ${isArabic ? 'رحلات' : 'trips'}`;
+                                                return `${v.name} (${zoneText} · ${loadText})`;
+                                            };
+                                            return (
+                                                <>
+                                                    {preferred.length > 0 && (
+                                                        <optgroup label={isArabic ? 'حافلات المنطقة أو الفارغة' : 'Zone or empty buses'}>
+                                                            {preferred.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
+                                                        </optgroup>
+                                                    )}
+                                                    {others.length > 0 && (
+                                                        <optgroup label={isArabic ? 'حافلات مناطق أخرى (إعارة)' : 'Other zones (lend)'}>
+                                                            {others.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
+                                                        </optgroup>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
                                     </select>
                                 </div>
                                 <div>
