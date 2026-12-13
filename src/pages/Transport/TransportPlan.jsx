@@ -57,6 +57,7 @@ const ISSUE_TEXT = {
 
 const REASON_TEXT = {
     no_capacity: { ar: 'لا توجد حافلة تصل في الوقت المطلوب', en: 'No bus can make it in time' },
+    gender_separation: { ar: 'مرفوض بسبب فصل الجنسين: الحافلة المتاحة تقلّ جنساً آخر', en: 'Rejected due to gender separation: available bus carries the other gender' },
     too_late: { ar: 'الوقت المتبقي لا يكفي للوصول', en: 'Not enough time left to get there' },
     no_vehicle_in_zone: { ar: 'لا توجد حافلة مخصصة لمنطقة العميل', en: 'No bus is assigned to the customer’s zone' },
 };
@@ -69,6 +70,7 @@ const LEG_TEXT = {
 
 const MANUAL_REASON = {
     does_not_fit: { ar: 'لا يمكن وضع العامل على هذه الحافلة ضمن المهلة المحددة. جرّب مهلة أطول أو حافلة أخرى.', en: 'The worker does not fit on this bus within the allowed delay. Try a longer delay or another bus.' },
+    gender_separation: { ar: 'مرفوض بسبب الجنس: هذه الحافلة تقلّ ركاباً من الجنس الآخر ولا يمكن خلط الرجال والنساء في نفس الرحلة.', en: 'Rejected due to gender separation: this bus carries passengers of the other gender and cannot be mixed.' },
     others_lose_transport: { ar: 'مرفوض: هذا التعديل يُبقي عاملين آخرين بلا حافلة.', en: 'Refused: this change would leave other workers without a bus.' },
     leg_not_found: { ar: 'هذا المشوار لم يعد موجوداً. حدّث الصفحة.', en: 'This leg no longer exists. Refresh the page.' },
 };
