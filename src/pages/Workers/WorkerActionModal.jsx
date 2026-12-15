@@ -168,6 +168,13 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
         status: yup.string().oneOf(['active', 'inactive', 'suspended']).required(t('validation.required')),
         team_id: yup.string().nullable().notRequired(),
         work_days: yup.array().of(yup.string()).min(1, isArabic ? 'يجب اختيار يوم عمل واحد على الأقل للعامل' : 'Select at least one work day'),
+        max_daily_hours: yup
+            .number()
+            .typeError(isArabic ? 'يجب أن تكون ساعات العمل رقماً صحيحاً' : 'Daily work hours must be a number')
+            .integer(isArabic ? 'يجب أن تكون ساعات العمل رقماً صحيحاً' : 'Daily work hours must be an integer')
+            .min(1, isArabic ? 'أقل مدة لساعات العمل اليومية هي ساعة واحدة' : 'Minimum daily work hours is 1')
+            .max(24, isArabic ? 'الحد الأقصى لساعات العمل اليومية هو 24 ساعة' : 'Maximum daily work hours is 24')
+            .required(t('validation.required')),
         service_ids: yup.array().of(yup.string()).nullable().notRequired()
             .test('gender_matches_services', isArabic ? 'بعض الخدمات المحددة لا تتطابق مع جنس العامل' : 'Some selected services do not match worker gender', function(serviceIds) {
                 if (!Array.isArray(serviceIds) || serviceIds.length === 0) return true;
@@ -198,6 +205,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
             departure_point_id: '',
             service_ids: [],
             work_days: DAYS_OF_WEEK.map((d) => d.key),
+            max_daily_hours: 8,
         },
     });
 
@@ -268,6 +276,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                 departure_point_id: fullWorkerData.departure_point_id ? String(fullWorkerData.departure_point_id) : '',
                 service_ids: rawServices.map((s) => String(s.id)),
                 work_days: rawWorkDays,
+                max_daily_hours: fullWorkerData.max_daily_hours ?? 8,
             });
         }
     }, [fullWorkerData, isEditMode, reset]);
@@ -355,6 +364,7 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
             payload.append('address', data.address);
             payload.append('gender', data.gender);
             payload.append('status', data.status);
+            payload.append('max_daily_hours', String(data.max_daily_hours ?? 8));
             payload.append('departure_point_id', data.departure_point_id || '');
             
             if (data.gender === 'male' && data.team_id) {
@@ -804,6 +814,28 @@ export default function WorkerActionModal({ workerToEdit, onClose, onSuccess }) 
                         </span>
                     </div>
                     <ErrorMsg name="work_days" />
+
+                    <div className="pt-2 border-t border-gray-100">
+                        <label className={LABEL_CLASS}>
+                            {isArabic ? 'الحد الأقصى لساعات العمل اليومية (ساعات)' : 'Max Daily Work Hours'}
+                        </label>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <input
+                                type="number"
+                                min={1}
+                                max={24}
+                                step={1}
+                                {...register('max_daily_hours')}
+                                className={`${INPUT_CLASS} max-w-[140px] ${errors.max_daily_hours ? 'border-red-500' : ''}`}
+                            />
+                            <span className="text-xs text-gray-500">
+                                {isArabic
+                                    ? 'الافتراضي 8 ساعات يومياً. لن يتم إسناد حجوزات إضافية للعامل إذا تجاوز مجموع ساعاتها هذا الحد.'
+                                    : 'Default is 8 hours/day. The worker will not be assigned additional bookings exceeding this daily limit.'}
+                            </span>
+                        </div>
+                        <ErrorMsg name="max_daily_hours" />
+                    </div>
                 </div>
             </FormSection>
         </FullScreenFormModal>
