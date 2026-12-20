@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -11,6 +11,7 @@ import UserMenu from '../component/UserMenu.jsx';
 
 const AdminLayout = () => {
   const { t, i18n } = useTranslation('common');
+  const navigate = useNavigate();
   const isArabic = i18n.language?.startsWith('ar');
   const [adminName, setAdminName] = useState('');
   const [adminRoles, setAdminRoles] = useState([]);
@@ -181,6 +182,23 @@ const AdminLayout = () => {
     },
   });
 
+  const handleNotificationClick = (notif) => {
+    const details = notif?.data || {};
+    setShowNotifDropdown(false);
+    if (!notif?.read_at && !markReadMutation.isPending) {
+      markReadMutation.mutate();
+    }
+    if (details.report_id) {
+      navigate('/admin/reports');
+    } else if (details.booking_id) {
+      navigate(`/admin/bookings/${details.booking_id}`);
+    } else if (details.customer_id) {
+      navigate(`/admin/clients/${details.customer_id}`);
+    } else if (details.service_date) {
+      navigate('/admin/transport-plan');
+    }
+  };
+
   useEffect(() => {
     if (!me) return;
     try {
@@ -310,6 +328,7 @@ const AdminLayout = () => {
                         return (
                           <div
                             key={notif.id}
+                            onClick={() => handleNotificationClick(notif)}
                             className={`p-4 border-b border-gray-100 last:border-0 cursor-pointer hover:bg-gray-50/50 transition-colors relative flex flex-col gap-1 ${
                               !notif.read_at ? "bg-rose-50/10" : ""
                             }`}
