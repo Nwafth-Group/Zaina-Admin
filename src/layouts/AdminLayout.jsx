@@ -189,13 +189,13 @@ const AdminLayout = () => {
       markReadMutation.mutate();
     }
     if (details.report_id) {
-      navigate('/admin/reports');
+      navigate('/reports');
     } else if (details.booking_id) {
-      navigate(`/admin/bookings/${details.booking_id}`);
+      navigate(`/bookings/${details.booking_id}`);
     } else if (details.customer_id) {
-      navigate(`/admin/clients/${details.customer_id}`);
+      navigate(`/clients/${details.customer_id}`);
     } else if (details.service_date) {
-      navigate('/admin/transport-plan');
+      navigate('/transport-plan');
     }
   };
 
