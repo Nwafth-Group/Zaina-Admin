@@ -237,7 +237,7 @@ const AdminLayout = () => {
       <main className="flex-1 flex flex-col overflow-hidden relative w-full">
         
         {/* الترويسة العلوية (Header) - Glassmorphism style */}
-        <header className="backdrop-blur-md bg-white/80 shadow-sm p-4 flex justify-between items-center px-4 md:px-8 border-b border-gray-100 z-10 transition-all duration-300">
+        <header className="backdrop-blur-md bg-white/80 shadow-sm p-4 flex justify-between items-center px-4 md:px-8 border-b border-gray-100 relative z-40 transition-all duration-300">
           <div className="flex items-center gap-4">
              {/* زر فتح / إغلاق القائمة الجانبية (للموبايل والديسك توب) */}
              <button 
@@ -289,7 +289,7 @@ const AdminLayout = () => {
               </button>
 
               {isNotifOpen && (
-                <div className={`absolute ${isArabic ? 'left-0' : 'right-0'} mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-gray-100 bg-white p-0 shadow-xl animate-fade-in-up origin-top-right z-50`}>
+                <div className={`absolute ${isArabic ? 'left-0' : 'right-0'} mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-gray-100 bg-white p-0 shadow-xl animate-fade-in-up origin-top-right z-[60]`}>
                   {/* Header */}
                   <div className="flex items-center justify-between p-4 bg-gray-50/50 border-b border-gray-100 select-none">
                     <span className="text-sm font-bold text-gray-800">
