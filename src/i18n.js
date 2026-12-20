@@ -11,6 +11,7 @@ i18n
     fallbackLng: 'en', // اللغة الافتراضية
     ns: ['auth','common' , 'users' , 'services' , 'employees' ,'workers' , 'categories' , 'bookings' , 'dashboard' , 'banners' , 'announcements' , 'settings' , 'locations', 'reports', 'legal_documents'], // أسماء الملفات (Namespaces) اللي عملناها
     defaultNS: 'common',
+    fallbackNS: 'common',
     backend: {
       // المسار الصحيح لقراءة الملفات في Vite مع منع التخزين المؤقت القديم
       loadPath: '/admin/locales/{{lng}}/{{ns}}.json',

@@ -120,5 +120,21 @@
     "min_permissions_error": "Please select at least one permission for this role.",
     "save_success": "Role saved successfully",
     "save_error": "An error occurred while saving the role data."
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "filters": {
+    "status": "Status",
+    "all_statuses": "All Statuses",
+    "sort_by": "Sort By",
+    "reset": "Reset",
+    "apply": "Apply"
+  },
+  "sort": {
+    "newest": "Newest First",
+    "oldest": "Oldest First",
+    "status_asc": "Status (A–Z)"
   }
 }

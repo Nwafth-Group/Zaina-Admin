@@ -261,14 +261,26 @@ export default function Coupons() {
                                             <span className="text-gray-400 font-normal"> / {c.usage_limit ?? '∞'}</span>
                                         </td>
                                         <td className="py-3 px-4">
-                                            <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border shadow-sm ${
-                                                c.status === 'active'
-                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                    : 'bg-rose-50 text-rose-700 border-rose-200'
-                                            }`}>
-                                                <span className={`w-1.5 h-1.5 rounded-full ${c.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
-                                                {t(`status.${c.status}`)}
-                                            </span>
+                                            {(() => {
+                                                const isExpired = !!(c.is_expired || (c.end_date && new Date(c.end_date) < new Date()));
+                                                const badgeClass = isExpired
+                                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                    : c.status === 'active'
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        : 'bg-rose-50 text-rose-700 border-rose-200';
+                                                const dotClass = isExpired
+                                                    ? 'bg-amber-500'
+                                                    : c.status === 'active'
+                                                        ? 'bg-emerald-500'
+                                                        : 'bg-rose-500';
+                                                const label = isExpired ? t('details.expired') : t(`status.${c.status}`);
+                                                return (
+                                                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border shadow-sm ${badgeClass}`}>
+                                                        <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`}></span>
+                                                        {label}
+                                                    </span>
+                                                );
+                                            })()}
                                         </td>
                                         <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
                                             <RowActionsMenu
