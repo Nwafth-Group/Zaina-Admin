@@ -184,7 +184,7 @@ const AdminLayout = () => {
 
   const handleNotificationClick = (notif) => {
     const details = notif?.data || {};
-    setShowNotifDropdown(false);
+    setIsNotifOpen(false);
     if (!notif?.read_at && !markReadMutation.isPending) {
       markReadMutation.mutate();
     }
